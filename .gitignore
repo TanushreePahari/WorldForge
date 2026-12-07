@@ -1,0 +1,36 @@
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Environment secrets
+.env
+.env.*
+
+# Django
+*.sqlite3
+db.sqlite3
+media/
+
+# Frontend
+node_modules/
+dist/
+
+# AI models and checkpoints
+checkpoints/
+*.pt
+*.pth
+*.safetensors
+*.onnx
+
+# Dataset
+data/
+
+# Editor
+.vscode/
+
+# Operating system
+.DS_Store
+Thumbs.db

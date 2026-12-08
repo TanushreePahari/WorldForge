@@ -1,0 +1,379 @@
+
+/* =================================
+   WORLDFORGE - MAIN STYLESHEET
+================================= */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #090d18;
+    color: #e8edf7;
+    font-family: Arial, Helvetica, sans-serif;
+    min-height: 100vh;
+}
+
+/* TOP NAVIGATION */
+
+.topbar {
+    height: 70px;
+    background: #101727;
+    border-bottom: 1px solid #253149;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 30px;
+}
+
+.logo {
+    font-size: 23px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #ffffff;
+}
+
+.logo span {
+    color: #00d5ff;
+}
+
+.status {
+    color: #a5b3c9;
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+
+.status-dot {
+    display: inline-block;
+    height: 8px;
+    width: 8px;
+    background: #00e6a0;
+    border-radius: 50%;
+    margin-right: 8px;
+}
+
+/* MAIN DASHBOARD */
+
+.dashboard {
+    display: grid;
+    grid-template-columns: 260px minmax(300px, 1fr) 250px;
+    gap: 18px;
+    padding: 20px;
+    min-height: calc(100vh - 70px);
+}
+
+.sidebar,
+.simulation-area,
+.right-panel {
+    background: #111a2b;
+    border: 1px solid #253149;
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.sidebar h2,
+.right-panel h2 {
+    font-size: 14px;
+    letter-spacing: 1.5px;
+    margin-bottom: 22px;
+    color: #b8c8df;
+}
+
+/* UPLOAD SECTION */
+
+.upload-box {
+    min-height: 140px;
+    border: 1px dashed #00a9d6;
+    background: #0c2032;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    cursor: pointer;
+    text-align: center;
+    padding: 15px;
+}
+
+.upload-box:hover {
+    background: #12304a;
+    border-color: #00e0ff;
+}
+
+.upload-icon {
+    font-size: 35px;
+    color: #00d5ff;
+}
+
+.upload-box strong {
+    font-size: 13px;
+}
+
+.upload-box small {
+    color: #8194ae;
+    font-size: 11px;
+}
+
+#environmentImage {
+    display: none;
+}
+
+.preview-container,
+.environment-info {
+    margin-top: 28px;
+}
+
+.preview-container h3,
+.environment-info h3,
+.metrics h3,
+.action-history h3 {
+    color: #a9bdd8;
+    font-size: 12px;
+    letter-spacing: 1px;
+    margin-bottom: 14px;
+}
+
+#previewImage {
+    display: none;
+    width: 100%;
+    height: 125px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid #30445f;
+}
+
+#uploadMessage {
+    color: #8294ac;
+    font-size: 12px;
+    margin-top: 10px;
+    overflow-wrap: anywhere;
+}
+
+.environment-info p,
+.metrics p {
+    color: #a9b9cf;
+    font-size: 13px;
+    margin: 12px 0;
+}
+
+.environment-info span {
+    color: #00d5ff;
+}
+
+/* SIMULATION VIEWPORT */
+
+.simulation-area {
+    display: flex;
+    flex-direction: column;
+}
+
+.section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+}
+
+.section-heading h2 {
+    font-size: 15px;
+    letter-spacing: 1px;
+}
+
+.section-heading span {
+    color: #00d5ff;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+.viewport {
+    position: relative;
+    min-height: 420px;
+    flex: 1;
+    background: #070b13;
+    border: 1px solid #263954;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+#simulationImage {
+    display: none;
+    width: 100%;
+    height: 100%;
+    min-height: 420px;
+    object-fit: contain;
+}
+
+#emptyMessage {
+    text-align: center;
+    padding: 20px;
+}
+
+.empty-icon {
+    font-size: 55px;
+    color: #00cfff;
+    margin-bottom: 15px;
+}
+
+#emptyMessage h2 {
+    font-size: 16px;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+}
+
+#emptyMessage p {
+    color: #7f91aa;
+    font-size: 12px;
+}
+
+/* SIMULATION BUTTONS */
+
+.control-panel {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.control-panel button {
+    flex: 1;
+    padding: 13px;
+    border: 1px solid #30445f;
+    border-radius: 7px;
+    background: #1a2940;
+    color: #ffffff;
+    cursor: pointer;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+#startButton {
+    background: #007e9f;
+    border-color: #00cfff;
+}
+
+#stopButton {
+    background: #55232e;
+    border-color: #a94358;
+}
+
+#resetButton {
+    background: #26344a;
+}
+
+.control-panel button:hover {
+    filter: brightness(1.3);
+}
+
+/* KEYBOARD CONTROLS */
+
+.keyboard {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.keyboard button {
+    height: 43px;
+    width: 45px;
+    border: 1px solid #176d91;
+    background: #142d45;
+    color: #00d5ff;
+    border-radius: 7px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.keyboard button:hover {
+    background: #07516d;
+}
+
+.keyboard button:active {
+    background: #00a9d6;
+    color: #ffffff;
+}
+
+.keyboard .interact {
+    width: 145px;
+    margin-top: 5px;
+}
+
+.keyboard-help {
+    color: #8294ac;
+    font-size: 11px;
+    line-height: 1.8;
+    text-align: center;
+    margin-top: 16px;
+}
+
+/* METRICS */
+
+.metrics {
+    border-top: 1px solid #263954;
+    margin-top: 30px;
+    padding-top: 20px;
+}
+
+/* ACTION HISTORY */
+
+.action-history {
+    border-top: 1px solid #263954;
+    margin-top: 25px;
+    padding-top: 20px;
+}
+
+#actionHistory {
+    list-style: none;
+    max-height: 160px;
+    overflow-y: auto;
+}
+
+#actionHistory li {
+    color: #a9bdd8;
+    background: #17243a;
+    border-radius: 5px;
+    padding: 9px;
+    font-size: 11px;
+    margin-bottom: 7px;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 1050px) {
+    .dashboard {
+        grid-template-columns: 220px minmax(250px, 1fr);
+    }
+
+    .right-panel {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 650px) {
+    .dashboard {
+        grid-template-columns: 1fr;
+        padding: 12px;
+    }
+
+    .right-panel {
+        grid-column: auto;
+    }
+
+    .topbar {
+        padding: 0 15px;
+    }
+
+    .viewport {
+        min-height: 300px;
+    }
+
+    #simulationImage {
+        min-height: 300px;
+    }
+}

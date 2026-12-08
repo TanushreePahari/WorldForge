@@ -6,6 +6,11 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+
+    # WorldForge dashboard
+    path('', include('simulator.urls')),
+
+    # Image upload API
     path('api/', include('simulator.urls')),
 ]
 

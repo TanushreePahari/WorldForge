@@ -1,0 +1,112 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WorldForge | AI World Simulator</title>
+
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'simulator/css/style.css' %}">
+</head>
+
+<body>
+
+    <header class="topbar">
+        <div class="logo">WORLD<span>FORGE</span></div>
+        <div class="status">
+            <span class="status-dot"></span>
+            SYSTEM READY
+        </div>
+    </header>
+
+    <main class="dashboard">
+
+        <section class="sidebar">
+            <h2>ENVIRONMENT</h2>
+
+            <label for="environmentImage" class="upload-box">
+                <span class="upload-icon">＋</span>
+                <strong>Upload Environment</strong>
+                <small>Choose a JPG or PNG image</small>
+            </label>
+
+            <input type="file" id="environmentImage" accept="image/png,image/jpeg">
+
+            <div class="preview-container">
+                <h3>Environment Preview</h3>
+                <img id="previewImage" alt="Environment preview">
+                <p id="uploadMessage">No environment uploaded</p>
+            </div>
+
+            <div class="environment-info">
+                <h3>SIMULATION INFO</h3>
+                <p>Status: <span id="simulationStatus">Idle</span></p>
+                <p>Actions: <span id="actionCount">0</span></p>
+            </div>
+        </section>
+
+        <section class="simulation-area">
+
+            <div class="section-heading">
+                <h2>WORLD SIMULATION</h2>
+                <span>LIVE VIEWPORT</span>
+            </div>
+
+            <div class="viewport">
+                <img id="simulationImage" alt="Simulation environment">
+                <div id="emptyMessage">
+                    <div class="empty-icon">◈</div>
+                    <h2>WORLD NOT INITIALIZED</h2>
+                    <p>Upload an environment image to begin.</p>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <button id="startButton">START</button>
+                <button id="stopButton">STOP</button>
+                <button id="resetButton">RESET</button>
+            </div>
+
+        </section>
+
+        <section class="right-panel">
+
+            <h2>ACTION CONTROLS</h2>
+
+            <div class="keyboard">
+                <button data-action="W">W</button>
+                <div>
+                    <button data-action="A">A</button>
+                    <button data-action="S">S</button>
+                    <button data-action="D">D</button>
+                </div>
+                <button data-action="E" class="interact">E</button>
+            </div>
+
+            <p class="keyboard-help">
+                W A S D — Movement<br>
+                E — Interaction
+            </p>
+
+            <div class="metrics">
+                <h3>PERFORMANCE</h3>
+                <p>FPS: <span id="fps">--</span></p>
+                <p>Latency: <span id="latency">--</span></p>
+            </div>
+
+            <div class="action-history">
+                <h3>ACTION HISTORY</h3>
+                <ul id="actionHistory">
+                    <li>Waiting for input...</li>
+                </ul>
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="{% static 'simulator/js/main.js' %}"></script>
+
+</body>
+</html>

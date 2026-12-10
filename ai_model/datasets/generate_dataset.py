@@ -3,6 +3,7 @@ import os
 import sys
 import json
 import glob
+import random
 
 from PIL import Image
 
@@ -23,54 +24,48 @@ sys.path.insert(0, BACKEND_DIR)
 from simulator.engine.world_engine import WorldEngine
 
 
+SOURCE_DIR = os.path.join(
+    BASE_DIR, "data", "environments"
+)
+
+OUTPUT_DIR = os.path.join(
+    BASE_DIR, "data", "worldforge_training"
+)
+
+
 # ==========================================
 # DATASET CONFIGURATION
 # ==========================================
 
-SOURCE_DIR = os.path.join(
-    BASE_DIR,
-    "data",
-    "environments"
-)
-
-OUTPUT_DIR = os.path.join(
-    BASE_DIR,
-    "data",
-    "worldforge_training"
-)
-
 IMAGE_SIZE = 128
 
-ACTIONS = ["W", "A", "S", "D", "E"]
+EPISODES_PER_ENVIRONMENT = 20
+ACTIONS_PER_EPISODE = 10
+
+MOVEMENT_ACTIONS = ["W", "A", "S", "D"]
+
+RANDOM_SEED = 42
 
 SUPPORTED_FORMATS = (".png", ".jpg", ".jpeg")
 
-os.makedirs(OUTPUT_DIR, exist_ok=True)
-
 
 # ==========================================
-# CLEAN OLD GENERATED DATA
+# CLEAN OLD DATASET
 # ==========================================
 
 def clean_old_dataset():
 
-    patterns = [
-        "input_*.png",
-        "target_*.png"
-    ]
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-    for pattern in patterns:
+    for pattern in ("input_*.png", "target_*.png"):
 
-        files = glob.glob(
+        for file_path in glob.glob(
             os.path.join(OUTPUT_DIR, pattern)
-        )
-
-        for file_path in files:
+        ):
             os.remove(file_path)
 
     metadata_path = os.path.join(
-        OUTPUT_DIR,
-        "metadata.json"
+        OUTPUT_DIR, "metadata.json"
     )
 
     if os.path.exists(metadata_path):
@@ -78,122 +73,153 @@ def clean_old_dataset():
 
 
 # ==========================================
-# DATASET GENERATION
+# GENERATE VARIED ACTION SEQUENCE
+# ==========================================
+
+def generate_action_sequence(rng):
+
+    actions = [
+        rng.choice(MOVEMENT_ACTIONS)
+        for _ in range(ACTIONS_PER_EPISODE)
+    ]
+
+    # Include one interaction action in each episode.
+    interaction_position = rng.randrange(
+        ACTIONS_PER_EPISODE
+    )
+
+    actions[interaction_position] = "E"
+
+    return actions
+
+
+# ==========================================
+# GENERATE DATASET
 # ==========================================
 
 def generate_dataset():
 
     print("\n===================================")
-    print(" WORLDFORGE SEQUENTIAL DATASET")
+    print(" WORLDFORGE DATASET GENERATION")
     print("===================================\n")
 
-    if not os.path.isdir(SOURCE_DIR):
+    if not os.path.exists(SOURCE_DIR):
         raise FileNotFoundError(
-            f"Environment folder not found: {SOURCE_DIR}"
+            f"Environment directory not found: {SOURCE_DIR}"
         )
 
-    environment_files = sorted(
+    environment_files = sorted([
         file_name
         for file_name in os.listdir(SOURCE_DIR)
         if file_name.lower().endswith(SUPPORTED_FORMATS)
-    )
+    ])
 
     if not environment_files:
-        raise ValueError(
-            "No environment images found."
-        )
+        raise ValueError("No environment images found.")
 
-    print("Environments found:", len(environment_files))
+    rng = random.Random(RANDOM_SEED)
 
-    # Remove previous generated examples.
     clean_old_dataset()
 
-    records = []
-    example_index = 0
+    metadata = []
+    sample_number = 0
+
+    print("Environments:", len(environment_files))
+    print("Episodes per environment:", EPISODES_PER_ENVIRONMENT)
+    print("Actions per episode:", ACTIONS_PER_EPISODE)
 
     for environment_name in environment_files:
 
-        image_path = os.path.join(
+        environment_path = os.path.join(
             SOURCE_DIR,
             environment_name
         )
 
+        temporary_path = os.path.join(
+            OUTPUT_DIR,
+            "_temporary_environment.png"
+        )
+
         print(f"\nProcessing: {environment_name}")
 
-        # Resize source environment before simulation.
-        with Image.open(image_path) as source_image:
+        # Resize environment.
+        with Image.open(environment_path) as image:
 
-            prepared_image = source_image.convert(
-                "RGB"
-            ).resize(
+            image = image.convert("RGB")
+
+            image = image.resize(
                 (IMAGE_SIZE, IMAGE_SIZE)
             )
 
-            temp_image_path = os.path.join(
-                OUTPUT_DIR,
-                "_temporary_environment.png"
-            )
+            image.save(temporary_path)
 
-            prepared_image.save(temp_image_path)
+        try:
 
-        # Initialize one engine per environment.
-        engine = WorldEngine(temp_image_path)
+            for episode in range(
+                EPISODES_PER_ENVIRONMENT
+            ):
 
-        # Reset only once before the action sequence.
-        engine.reset()
+                engine = WorldEngine(temporary_path)
 
-        # Execute actions sequentially.
-        for step, action in enumerate(ACTIONS, start=1):
+                engine.reset()
 
-            # Previous state.
-            input_image = engine.current_image.copy()
+                action_sequence = generate_action_sequence(
+                    rng
+                )
 
-            # Generate next state.
-            target_image = engine.process_action(action)
+                for step, action in enumerate(
+                    action_sequence,
+                    start=1
+                ):
 
-            input_filename = (
-                f"input_{example_index}.png"
-            )
+                    input_filename = (
+                        f"input_{sample_number:05d}.png"
+                    )
 
-            target_filename = (
-                f"target_{example_index}.png"
-            )
+                    target_filename = (
+                        f"target_{sample_number:05d}.png"
+                    )
 
-            input_path = os.path.join(
-                OUTPUT_DIR,
-                input_filename
-            )
+                    input_path = os.path.join(
+                        OUTPUT_DIR,
+                        input_filename
+                    )
 
-            target_path = os.path.join(
-                OUTPUT_DIR,
-                target_filename
-            )
+                    target_path = os.path.join(
+                        OUTPUT_DIR,
+                        target_filename
+                    )
 
-            input_image.save(input_path)
-            target_image.save(target_path)
+                    # Save current frame.
+                    engine.current_image.save(input_path)
 
-            records.append({
-                "environment": environment_name,
-                "step": step,
-                "input": input_filename,
-                "action": action,
-                "target": target_filename
-            })
+                    # Apply action and generate next frame.
+                    target_image = engine.process_action(action)
 
-            print(
-                f"  Step {step}: {action} generated"
-            )
+                    target_image.save(target_path)
 
-            example_index += 1
+                    metadata.append({
+                        "environment": environment_name,
+                        "episode": episode + 1,
+                        "step": step,
+                        "input": input_filename,
+                        "action": action,
+                        "target": target_filename
+                    })
 
-        # Remove temporary resized image.
-        if os.path.exists(temp_image_path):
-            os.remove(temp_image_path)
+                    sample_number += 1
 
-    # ======================================
-    # SAVE METADATA
-    # ======================================
+                print(
+                    f"  Episode {episode + 1}/"
+                    f"{EPISODES_PER_ENVIRONMENT} completed"
+                )
 
+        finally:
+
+            if os.path.exists(temporary_path):
+                os.remove(temporary_path)
+
+    # Save metadata.
     metadata_path = os.path.join(
         OUTPUT_DIR,
         "metadata.json"
@@ -205,25 +231,32 @@ def generate_dataset():
         encoding="utf-8"
     ) as file:
 
-        json.dump(records, file, indent=4)
-
-    # ======================================
-    # COMPLETION REPORT
-    # ======================================
+        json.dump(
+            metadata,
+            file,
+            indent=4
+        )
 
     print("\n===================================")
     print(" DATASET GENERATION COMPLETED")
     print("===================================")
 
-    print("Environments:", len(environment_files))
-    print("Actions per environment:", len(ACTIONS))
-    print("Total examples:", len(records))
+    print("Total environments:", len(environment_files))
+
+    print(
+        "Total episodes:",
+        len(environment_files) * EPISODES_PER_ENVIRONMENT
+    )
+
+    print("Total training examples:", len(metadata))
+
     print("Image size:", IMAGE_SIZE, "x", IMAGE_SIZE)
-    print("Dataset location:", OUTPUT_DIR)
+
+    print("Output directory:", OUTPUT_DIR)
 
 
 # ==========================================
-# MAIN EXECUTION
+# MAIN
 # ==========================================
 
 if __name__ == "__main__":

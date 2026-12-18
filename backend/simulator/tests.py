@@ -3,6 +3,7 @@ import io
 import json
 import tempfile
 
+from pathlib import Path
 from unittest.mock import patch
 
 from PIL import Image
@@ -18,26 +19,16 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 class WorldForgeAgentAPITests(TestCase):
 
     def setUp(self):
-
-        # Create temporary media storage for tests.
-
         self.temp_media = tempfile.TemporaryDirectory()
-
         self.addCleanup(self.temp_media.cleanup)
 
         self.settings_context = override_settings(
             MEDIA_ROOT=self.temp_media.name
         )
-
         self.settings_context.enable()
-
         self.addCleanup(self.settings_context.disable)
 
-        # Create Django test client.
-
         self.client = Client(HTTP_HOST="localhost")
-
-        # Authentication header.
 
         self.api_headers = {
             "HTTP_X_WORLDFORGE_API_KEY": "test-agent-secret"
@@ -48,7 +39,6 @@ class WorldForgeAgentAPITests(TestCase):
     # =====================================
 
     def create_test_image(self):
-
         image_buffer = io.BytesIO()
 
         image = Image.new(
@@ -58,7 +48,6 @@ class WorldForgeAgentAPITests(TestCase):
         )
 
         image.save(image_buffer, format="PNG")
-
         image_buffer.seek(0)
 
         return SimpleUploadedFile(
@@ -72,16 +61,12 @@ class WorldForgeAgentAPITests(TestCase):
     # =====================================
 
     def upload_test_environment(self):
-
         response = self.client.post(
             "/api/upload/",
-            {
-                "image": self.create_test_image()
-            }
+            {"image": self.create_test_image()}
         )
 
         self.assertEqual(response.status_code, 201)
-
         return response
 
     # =====================================
@@ -89,7 +74,6 @@ class WorldForgeAgentAPITests(TestCase):
     # =====================================
 
     def test_missing_api_key(self):
-
         response = self.client.post(
             "/api/agent/step/",
             data=json.dumps({"action": "W"}),
@@ -97,7 +81,6 @@ class WorldForgeAgentAPITests(TestCase):
         )
 
         self.assertEqual(response.status_code, 401)
-
         self.assertEqual(
             response.json()["error"],
             "Invalid or missing API key."
@@ -108,7 +91,6 @@ class WorldForgeAgentAPITests(TestCase):
     # =====================================
 
     def test_invalid_api_key(self):
-
         response = self.client.post(
             "/api/agent/step/",
             data=json.dumps({"action": "W"}),
@@ -123,11 +105,7 @@ class WorldForgeAgentAPITests(TestCase):
     # =====================================
 
     def test_get_request_not_allowed(self):
-
-        response = self.client.get(
-            "/api/agent/step/"
-        )
-
+        response = self.client.get("/api/agent/step/")
         self.assertEqual(response.status_code, 405)
 
     # =====================================
@@ -135,7 +113,6 @@ class WorldForgeAgentAPITests(TestCase):
     # =====================================
 
     def test_invalid_json(self):
-
         response = self.client.post(
             "/api/agent/step/",
             data="{invalid-json",
@@ -144,7 +121,6 @@ class WorldForgeAgentAPITests(TestCase):
         )
 
         self.assertEqual(response.status_code, 400)
-
         self.assertEqual(
             response.json()["error"],
             "Invalid JSON request body."
@@ -155,7 +131,6 @@ class WorldForgeAgentAPITests(TestCase):
     # =====================================
 
     def test_invalid_action(self):
-
         response = self.client.post(
             "/api/agent/step/",
             data=json.dumps({"action": "X"}),
@@ -164,7 +139,6 @@ class WorldForgeAgentAPITests(TestCase):
         )
 
         self.assertEqual(response.status_code, 400)
-
         self.assertIn(
             "Invalid action",
             response.json()["error"]
@@ -175,7 +149,6 @@ class WorldForgeAgentAPITests(TestCase):
     # =====================================
 
     def test_non_string_action(self):
-
         response = self.client.post(
             "/api/agent/step/",
             data=json.dumps({"action": 123}),
@@ -190,7 +163,6 @@ class WorldForgeAgentAPITests(TestCase):
     # =====================================
 
     def test_missing_environment(self):
-
         response = self.client.post(
             "/api/agent/step/",
             data=json.dumps({"action": "W"}),
@@ -199,7 +171,6 @@ class WorldForgeAgentAPITests(TestCase):
         )
 
         self.assertEqual(response.status_code, 400)
-
         self.assertEqual(
             response.json()["error"],
             "Please upload an environment image first."
@@ -211,20 +182,13 @@ class WorldForgeAgentAPITests(TestCase):
 
     @patch("simulator.views.worldforge_ai.predict_next_frame")
     def test_successful_agent_action(self, mock_prediction):
-
-        # Upload environment using the same session.
-
         self.upload_test_environment()
-
-        # Mock AI prediction to avoid loading the real model.
 
         mock_prediction.return_value = Image.new(
             "RGB",
             (128, 128),
             color=(200, 100, 50)
         )
-
-        # Send authenticated movement action.
 
         response = self.client.post(
             "/api/agent/step/",
@@ -236,19 +200,11 @@ class WorldForgeAgentAPITests(TestCase):
         result = response.json()
 
         self.assertEqual(response.status_code, 200)
-
         self.assertEqual(result["status"], "success")
-
         self.assertEqual(result["action"], "W")
-
         self.assertEqual(result["action_count"], 1)
-
         self.assertIsNotNone(result["frame_url"])
-
-        self.assertIsNotNone(
-            result["predicted_frame_url"]
-        )
-
+        self.assertIsNotNone(result["predicted_frame_url"])
         self.assertIsNone(result["prediction_error"])
 
         mock_prediction.assert_called_once()
@@ -259,7 +215,6 @@ class WorldForgeAgentAPITests(TestCase):
 
     @patch("simulator.views.worldforge_ai.predict_next_frame")
     def test_multiple_agent_actions(self, mock_prediction):
-
         self.upload_test_environment()
 
         mock_prediction.return_value = Image.new(
@@ -271,7 +226,6 @@ class WorldForgeAgentAPITests(TestCase):
         actions = ["W", "D", "S"]
 
         for expected_count, action in enumerate(actions, start=1):
-
             response = self.client.post(
                 "/api/agent/step/",
                 data=json.dumps({"action": action}),
@@ -280,7 +234,6 @@ class WorldForgeAgentAPITests(TestCase):
             )
 
             self.assertEqual(response.status_code, 200)
-
             self.assertEqual(
                 response.json()["action_count"],
                 expected_count
@@ -294,7 +247,6 @@ class WorldForgeAgentAPITests(TestCase):
 
     @patch("simulator.views.worldforge_ai.predict_next_frame")
     def test_ai_prediction_failure(self, mock_prediction):
-
         self.upload_test_environment()
 
         mock_prediction.side_effect = RuntimeError(
@@ -311,16 +263,130 @@ class WorldForgeAgentAPITests(TestCase):
         result = response.json()
 
         self.assertEqual(response.status_code, 200)
-
         self.assertEqual(result["status"], "success")
-
         self.assertEqual(result["action_count"], 1)
-
         self.assertIsNotNone(result["frame_url"])
-
         self.assertIsNone(result["predicted_frame_url"])
-
         self.assertIn(
             "Test AI prediction failure",
             result["prediction_error"]
         )
+
+    # =====================================
+    # TEST 11: AGENT UPLOAD REJECTS MISSING KEY
+    # =====================================
+
+    def test_agent_upload_missing_api_key(self):
+        response = self.client.post(
+            "/api/agent/upload/",
+            data={}
+        )
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(
+            response.json()["error"],
+            "Invalid or missing API key."
+        )
+
+    # =====================================
+    # TEST 12: AGENT UPLOAD REJECTS INVALID KEY
+    # =====================================
+
+    def test_agent_upload_invalid_api_key(self):
+        response = self.client.post(
+            "/api/agent/upload/",
+            data={},
+            HTTP_X_WORLDFORGE_API_KEY="wrong-secret"
+        )
+
+        self.assertEqual(response.status_code, 401)
+
+    # =====================================
+    # TEST 13: AGENT UPLOAD ACCEPTS ONLY POST
+    # =====================================
+
+    def test_agent_upload_get_not_allowed(self):
+        response = self.client.get(
+            "/api/agent/upload/",
+            **self.api_headers
+        )
+
+        self.assertEqual(response.status_code, 405)
+
+    # =====================================
+    # TEST 14: AGENT UPLOAD REQUIRES IMAGE
+    # =====================================
+
+    def test_agent_upload_missing_image(self):
+        response = self.client.post(
+            "/api/agent/upload/",
+            data={},
+            **self.api_headers
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json()["error"],
+            "Please upload an image."
+        )
+
+    # =====================================
+    # TEST 15: AGENT UPLOAD REJECTS INVALID IMAGE
+    # =====================================
+
+    def test_agent_upload_invalid_image(self):
+        invalid_image = SimpleUploadedFile(
+            "invalid.png",
+            b"This is not a valid image",
+            content_type="image/png"
+        )
+
+        response = self.client.post(
+            "/api/agent/upload/",
+            {"image": invalid_image},
+            **self.api_headers
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json()["error"],
+            "Invalid image file."
+        )
+
+    # =====================================
+    # TEST 16: SUCCESSFUL AUTHENTICATED AGENT UPLOAD
+    # =====================================
+
+    def test_agent_upload_success(self):
+        response = self.client.post(
+            "/api/agent/upload/",
+            {"image": self.create_test_image()},
+            **self.api_headers
+        )
+
+        result = response.json()
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(result["status"], "success")
+        self.assertEqual(
+            result["message"],
+            "Environment image uploaded successfully!"
+        )
+        self.assertIn("/media/environments/", result["image_url"])
+
+        environment_path = self.client.session.get(
+            "worldforge_environment"
+        )
+
+        self.assertIsNotNone(environment_path)
+        self.assertTrue(
+            environment_path.startswith("environments/")
+        )
+
+        self.assertEqual(
+            self.client.session.get("worldforge_actions"),
+            []
+        )
+
+        saved_file = Path(self.temp_media.name) / environment_path
+        self.assertTrue(saved_file.is_file())

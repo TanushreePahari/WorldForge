@@ -26,7 +26,7 @@
             <h2>ENVIRONMENT</h2>
 
             <label for="environmentImage" class="upload-box">
-                <span class="upload-icon">＋</span>
+                <span class="upload-icon">+</span>
                 <strong>Upload Environment</strong>
                 <small>Choose a JPG or PNG image</small>
             </label>
@@ -54,11 +54,27 @@
             </div>
 
             <div class="viewport">
-                <img id="simulationImage" alt="Simulation environment">
+                <img id="simulationImage" alt="Actual WorldEngine simulation">
                 <div id="emptyMessage">
                     <div class="empty-icon">◈</div>
                     <h2>WORLD NOT INITIALIZED</h2>
                     <p>Upload an environment image to begin.</p>
+                </div>
+            </div>
+
+            <!-- AI PREDICTION VIEWPORT -->
+
+            <div class="section-heading">
+                <h2>AI PREDICTION</h2>
+                <span>PYTORCH MODEL OUTPUT</span>
+            </div>
+
+            <div class="viewport">
+                <img id="predictionImage" alt="AI predicted next frame">
+                <div id="predictionEmptyMessage">
+                    <div class="empty-icon">◈</div>
+                    <h2>AI PREDICTION WAITING</h2>
+                    <p>AI prediction will appear after an action.</p>
                 </div>
             </div>
 

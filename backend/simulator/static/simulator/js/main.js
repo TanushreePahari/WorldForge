@@ -2,6 +2,7 @@
 /* =====================================
    WORLDFORGE - FRONTEND CONTROLS
    Connected to Django WorldEngine API
+   Integrated with PyTorch AI Prediction
 ===================================== */
 
 // DOM ELEMENTS
@@ -9,9 +10,11 @@
 const imageInput = document.getElementById("environmentImage");
 const previewImage = document.getElementById("previewImage");
 const simulationImage = document.getElementById("simulationImage");
+const predictionImage = document.getElementById("predictionImage");
 
 const uploadMessage = document.getElementById("uploadMessage");
 const emptyMessage = document.getElementById("emptyMessage");
+const predictionEmptyMessage = document.getElementById("predictionEmptyMessage");
 
 const simulationStatus = document.getElementById("simulationStatus");
 const actionCount = document.getElementById("actionCount");
@@ -33,6 +36,33 @@ let previewObjectUrl = null;
 
 // Keeps backend actions in the correct order.
 let actionQueue = Promise.resolve();
+
+
+// =====================================
+// AI PREDICTION DISPLAY
+// =====================================
+
+function clearPrediction() {
+
+    predictionImage.removeAttribute("src");
+    predictionImage.style.display = "none";
+
+    predictionEmptyMessage.style.display = "flex";
+}
+
+
+function displayPrediction(imageUrl) {
+
+    if (!imageUrl) {
+        clearPrediction();
+        return;
+    }
+
+    predictionImage.src = imageUrl + "?t=" + Date.now();
+
+    predictionImage.style.display = "block";
+    predictionEmptyMessage.style.display = "none";
+}
 
 
 // =====================================
@@ -83,6 +113,11 @@ imageInput.addEventListener("change", async function () {
     simulationRunning = false;
     environmentUploaded = false;
 
+    // Wait for previously queued actions before replacing environment.
+    await actionQueue;
+
+    clearPrediction();
+
     simulationStatus.textContent = "Uploading";
 
     // Show local image preview.
@@ -108,7 +143,7 @@ imageInput.addEventListener("change", async function () {
 
     try {
 
-        const result = await sendActionRequest(
+        await sendActionRequest(
             "/api/upload/",
             formData
         );
@@ -182,7 +217,7 @@ stopButton.addEventListener("click", function () {
 
 
 // =====================================
-// PROCESS ACTION USING DJANGO
+// PROCESS ACTION USING DJANGO + AI
 // =====================================
 
 function performAction(action) {
@@ -216,7 +251,7 @@ function performAction(action) {
                 formData
             );
 
-            // Display generated frame.
+            // Display actual WorldEngine frame.
 
             simulationImage.src =
                 result.frame_url + "?t=" + Date.now();
@@ -224,6 +259,27 @@ function performAction(action) {
             simulationImage.style.display = "block";
 
             emptyMessage.style.display = "none";
+
+            // Display AI predicted frame separately.
+
+            if (result.predicted_frame_url) {
+
+                displayPrediction(
+                    result.predicted_frame_url
+                );
+
+            } else {
+
+                clearPrediction();
+
+                if (result.prediction_error) {
+                    addHistory(
+                        "AI prediction unavailable: " +
+                        result.prediction_error
+                    );
+                }
+
+            }
 
             // Update backend action count.
 
@@ -306,6 +362,8 @@ resetButton.addEventListener("click", async function () {
 
         simulationStatus.textContent = "Idle";
 
+        clearPrediction();
+
         addHistory("Simulation reset");
 
         return;
@@ -335,6 +393,10 @@ resetButton.addEventListener("click", async function () {
         simulationImage.style.display = "block";
 
         emptyMessage.style.display = "none";
+
+        // Clear old AI prediction after reset.
+
+        clearPrediction();
 
         simulationStatus.textContent = "Idle";
 
@@ -388,6 +450,8 @@ simulationStatus.textContent = "Idle";
 
 actionCount.textContent = "0";
 
+clearPrediction();
+
 console.log(
-    "WorldForge frontend connected to Django API!"
+    "WorldForge frontend connected to Django API and AI Prediction!"
 );

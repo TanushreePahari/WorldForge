@@ -163,18 +163,19 @@ body {
     color: #00d5ff;
 }
 
-/* SIMULATION VIEWPORT */
+/* SIMULATION VIEWPORTS */
 
 .simulation-area {
     display: flex;
     flex-direction: column;
+    gap: 14px;
 }
 
 .section-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 18px;
+    margin-bottom: 4px;
 }
 
 .section-heading h2 {
@@ -190,8 +191,7 @@ body {
 
 .viewport {
     position: relative;
-    min-height: 420px;
-    flex: 1;
+    min-height: 280px;
     background: #070b13;
     border: 1px solid #263954;
     border-radius: 10px;
@@ -201,15 +201,16 @@ body {
     overflow: hidden;
 }
 
-#simulationImage {
+.viewport img {
     display: none;
     width: 100%;
     height: 100%;
-    min-height: 420px;
+    min-height: 280px;
     object-fit: contain;
 }
 
-#emptyMessage {
+#emptyMessage,
+#predictionEmptyMessage {
     text-align: center;
     padding: 20px;
 }
@@ -220,15 +221,23 @@ body {
     margin-bottom: 15px;
 }
 
-#emptyMessage h2 {
+#emptyMessage h2,
+#predictionEmptyMessage h2 {
     font-size: 16px;
     letter-spacing: 2px;
     margin-bottom: 10px;
 }
 
-#emptyMessage p {
+#emptyMessage p,
+#predictionEmptyMessage p {
     color: #7f91aa;
     font-size: 12px;
+}
+
+/* AI PREDICTION VIEWPORT */
+
+#predictionImage {
+    border-color: #00a9d6;
 }
 
 /* SIMULATION BUTTONS */
@@ -236,7 +245,7 @@ body {
 .control-panel {
     display: flex;
     gap: 12px;
-    margin-top: 20px;
+    margin-top: 6px;
 }
 
 .control-panel button {
@@ -370,10 +379,10 @@ body {
     }
 
     .viewport {
-        min-height: 300px;
+        min-height: 220px;
     }
 
-    #simulationImage {
-        min-height: 300px;
+    .viewport img {
+        min-height: 220px;
     }
 }

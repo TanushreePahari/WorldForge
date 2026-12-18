@@ -71,26 +71,22 @@ def _authenticate_agent(request):
 
 
 # =====================================
-# ENVIRONMENT IMAGE UPLOAD API
+# SHARED ENVIRONMENT UPLOAD PROCESSOR
 # =====================================
 
-@csrf_exempt
-def upload_environment(request):
-
-    if request.method != "POST":
-        return JsonResponse({
-            "error": "Only POST requests are allowed."
-        }, status=405)
+def _process_environment_upload(request):
 
     uploaded_file = request.FILES.get("image")
 
     if not uploaded_file:
         return JsonResponse({
+            "status": "error",
             "error": "Please upload an image."
         }, status=400)
 
     if uploaded_file.size > 10 * 1024 * 1024:
         return JsonResponse({
+            "status": "error",
             "error": "Image size must be less than 10 MB."
         }, status=400)
 
@@ -101,6 +97,7 @@ def upload_environment(request):
 
     except Exception:
         return JsonResponse({
+            "status": "error",
             "error": "Invalid image file."
         }, status=400)
 
@@ -122,6 +119,44 @@ def upload_environment(request):
         "status": "success",
         "image_url": image_url
     }, status=201)
+
+
+# =====================================
+# DASHBOARD ENVIRONMENT IMAGE UPLOAD
+# =====================================
+
+@csrf_exempt
+def upload_environment(request):
+
+    if request.method != "POST":
+        return JsonResponse({
+            "error": "Only POST requests are allowed."
+        }, status=405)
+
+    return _process_environment_upload(request)
+
+
+# =====================================
+# EXTERNAL AGENT ENVIRONMENT UPLOAD
+# =====================================
+
+@csrf_exempt
+def agent_upload_environment(request):
+
+    if request.method != "POST":
+        return JsonResponse({
+            "status": "error",
+            "error": "Only POST requests are allowed."
+        }, status=405)
+
+    # Authenticate before processing the uploaded file.
+
+    authentication_error = _authenticate_agent(request)
+
+    if authentication_error:
+        return authentication_error
+
+    return _process_environment_upload(request)
 
 
 # =====================================
@@ -268,8 +303,6 @@ def process_action(request):
 @csrf_exempt
 def agent_step(request):
 
-    # Only POST requests are allowed.
-
     if request.method != "POST":
         return JsonResponse({
             "status": "error",
@@ -317,8 +350,6 @@ def agent_step(request):
             "status": "error",
             "error": "Invalid action. Use W, A, S, D or E."
         }, status=400)
-
-    # Execute the action using the agent's Django session.
 
     return _execute_simulation_action(
         request,
@@ -380,3 +411,4 @@ def reset_simulation(request):
         return JsonResponse({
             "error": str(error)
         }, status=500)
+

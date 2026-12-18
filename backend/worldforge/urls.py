@@ -18,6 +18,12 @@ urlpatterns = [
 
     # Secure external Agent API
     path(
+        'api/agent/upload/',
+        simulator_views.agent_upload_environment,
+        name='agent_upload'
+    ),
+
+    path(
         'api/agent/step/',
         simulator_views.agent_step,
         name='agent_step'

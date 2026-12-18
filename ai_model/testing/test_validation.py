@@ -7,16 +7,30 @@ import torch
 from PIL import Image, ImageDraw
 from torchvision import transforms
 
-BASE_DIR = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..")
+
+# ==========================================
+# WORLDFORGE VALIDATION TEST
+# ==========================================
+
+BASE_DIR = os.path.dirname(
+    os.path.dirname(
+        os.path.dirname(os.path.abspath(__file__))
+    )
 )
 
 sys.path.insert(0, BASE_DIR)
 
 from ai_model.networks.world_model import WorldModel
 from ai_model.datasets.world_dataset import WorldDataset
-from ai_model.training.train import create_dataset_split, DATASET_DIR
+from ai_model.training.train import (
+    create_dataset_split,
+    DATASET_DIR
+)
 
+
+# ==========================================
+# CONFIGURATION
+# ==========================================
 
 MODEL_PATH = os.path.join(
     BASE_DIR, "checkpoints", "worldforge_model.pth"
@@ -26,152 +40,248 @@ OUTPUT_DIR = os.path.join(
     BASE_DIR, "outputs", "validation"
 )
 
-IMAGE_SIZE = 128
 DEVICE = torch.device("cpu")
 
-ACTIONS = {
-    0: "W",
-    1: "A",
-    2: "S",
-    3: "D",
-    4: "E",
-}
+IMAGE_SIZE = 128
+LABEL_HEIGHT = 24
 
 to_pil = transforms.ToPILImage()
 
 
-def test_validation():
+# ==========================================
+# VALIDATION
+# ==========================================
 
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
+def test_validation():
 
     print("\n===================================")
     print(" WORLDFORGE VALIDATION TEST")
     print("===================================\n")
 
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+    if not os.path.exists(MODEL_PATH):
+        raise FileNotFoundError(
+            f"Checkpoint not found: {MODEL_PATH}"
+        )
+
+    # Load dataset and reproduce exact split.
     dataset = WorldDataset(DATASET_DIR)
 
-    _, validation_indices = create_dataset_split(dataset)
+    train_indices, validation_indices = (
+        create_dataset_split(dataset)
+    )
 
+    print("Training examples:", len(train_indices))
     print("Validation examples:", len(validation_indices))
 
+    # Load trained model.
     model = WorldModel().to(DEVICE)
 
     checkpoint = torch.load(
         MODEL_PATH,
-        map_location=DEVICE
+        map_location=DEVICE,
+        weights_only=True
     )
-
-    if isinstance(checkpoint, dict) and "model_state_dict" in checkpoint:
-        checkpoint = checkpoint["model_state_dict"]
 
     model.load_state_dict(checkpoint)
     model.eval()
 
+    print("\nTrained model loaded successfully!")
+
+    action_names = {
+        0: "W",
+        1: "A",
+        2: "S",
+        3: "D",
+        4: "E"
+    }
+
     environment_errors = defaultdict(list)
     action_errors = defaultdict(list)
-    saved_comparisons = set()
 
-    total_error = 0.0
-    total_samples = 0
+    all_errors = []
 
-    metadata = dataset.records
+    # Save one visual example per environment/action.
+    comparison_examples = {}
+
+    # ======================================
+    # EVALUATE ALL VALIDATION EXAMPLES
+    # ======================================
 
     with torch.inference_mode():
 
         for index in validation_indices:
 
+            record = dataset.records[index]
             sample = dataset[index]
 
             input_image = sample["input"].unsqueeze(0).to(DEVICE)
             action = sample["action"].unsqueeze(0).to(DEVICE)
-            target = sample["target"].to(DEVICE)
+            target = sample["target"].unsqueeze(0).to(DEVICE)
 
-            prediction = model(input_image, action).squeeze(0)
+            prediction = model(input_image, action)
 
             mae = torch.mean(
                 torch.abs(prediction - target)
             ).item()
 
-            record = metadata[index]
-
             environment = record["environment"]
-            action_name = ACTIONS[int(sample["action"])]
+            action_name = action_names[
+                sample["action"].item()
+            ]
 
+            all_errors.append(mae)
             environment_errors[environment].append(mae)
             action_errors[action_name].append(mae)
 
-            total_error += mae
-            total_samples += 1
-
+            # Keep the first validation example
+            # for each environment/action pair.
             key = (environment, action_name)
 
-            if key not in saved_comparisons:
+            if key not in comparison_examples:
 
-                input_pil = to_pil(input_image.squeeze(0).cpu())
-                actual_pil = to_pil(target.cpu())
-                predicted_pil = to_pil(prediction.cpu())
+                comparison_examples[key] = {
+                    "input": to_pil(
+                        sample["input"].cpu()
+                    ),
+                    "actual": to_pil(
+                        sample["target"].cpu()
+                    ),
+                    "predicted": to_pil(
+                        prediction.squeeze(0).cpu()
+                    ),
+                    "mae": mae,
+                    "episode": record["episode"]
+                }
 
-                comparison = Image.new(
-                    "RGB",
-                    (IMAGE_SIZE * 3, IMAGE_SIZE + 35),
-                    "white"
-                )
+    # ======================================
+    # PRINT ENVIRONMENT RESULTS
+    # ======================================
 
-                comparison.paste(input_pil, (0, 35))
-                comparison.paste(actual_pil, (IMAGE_SIZE, 35))
-                comparison.paste(predicted_pil, (IMAGE_SIZE * 2, 35))
+    print("\nEnvironment-wise MAE:")
 
-                draw = ImageDraw.Draw(comparison)
+    for environment, errors in sorted(
+        environment_errors.items()
+    ):
 
-                draw.text((10, 10), "INPUT", fill="black")
-                draw.text((IMAGE_SIZE + 10, 10), "ACTUAL", fill="black")
-                draw.text((IMAGE_SIZE * 2 + 10, 10), "PREDICTED", fill="black")
-
-                filename = (
-                    f"{environment.replace('.png', '')}_{action_name}.png"
-                )
-
-                comparison.save(
-                    os.path.join(OUTPUT_DIR, filename)
-                )
-
-                saved_comparisons.add(key)
-
-    print("\n-----------------------------------")
-    print("ENVIRONMENT-WISE VALIDATION MAE")
-    print("-----------------------------------")
-
-    for environment, errors in sorted(environment_errors.items()):
+        average = sum(errors) / len(errors)
 
         print(
             f"{environment}: "
-            f"{sum(errors) / len(errors):.6f}"
+            f"{average:.6f} "
+            f"({len(errors)} examples)"
         )
 
-    print("\n-----------------------------------")
-    print("ACTION-WISE VALIDATION MAE")
-    print("-----------------------------------")
+    # ======================================
+    # PRINT ACTION RESULTS
+    # ======================================
 
-    for action, errors in sorted(action_errors.items()):
+    print("\nAction-wise MAE:")
 
-        print(
-            f"Action {action}: "
-            f"{sum(errors) / len(errors):.6f}"
+    for action_name in ["W", "A", "S", "D", "E"]:
+
+        errors = action_errors[action_name]
+
+        if errors:
+            average = sum(errors) / len(errors)
+
+            print(
+                f"{action_name}: "
+                f"{average:.6f} "
+                f"({len(errors)} examples)"
+            )
+
+    # ======================================
+    # SAVE COMPARISON IMAGES
+    # ======================================
+
+    environments = sorted(environment_errors.keys())
+
+    for environment in environments:
+
+        examples = []
+
+        for action_name in ["W", "A", "S", "D", "E"]:
+
+            key = (environment, action_name)
+
+            if key in comparison_examples:
+                examples.append(
+                    (action_name, comparison_examples[key])
+                )
+
+        if not examples:
+            continue
+
+        row_height = IMAGE_SIZE + LABEL_HEIGHT
+
+        comparison = Image.new(
+            "RGB",
+            (
+                IMAGE_SIZE * 3,
+                row_height * len(examples)
+            ),
+            "black"
         )
 
-    overall_mae = total_error / total_samples
+        draw = ImageDraw.Draw(comparison)
 
-    print("\n-----------------------------------")
-    print("FINAL VALIDATION RESULT")
-    print("-----------------------------------")
+        for row, (action_name, result) in enumerate(examples):
 
-    print("Total validation samples:", total_samples)
-    print(f"Overall Validation MAE: {overall_mae:.6f}")
+            y = row * row_height
 
-    print("\nComparison images saved in:")
-    print(OUTPUT_DIR)
+            comparison.paste(
+                result["input"],
+                (0, y + LABEL_HEIGHT)
+            )
 
-    print("\nValidation test completed successfully!")
+            comparison.paste(
+                result["actual"],
+                (IMAGE_SIZE, y + LABEL_HEIGHT)
+            )
+
+            comparison.paste(
+                result["predicted"],
+                (IMAGE_SIZE * 2, y + LABEL_HEIGHT)
+            )
+
+            draw.text(
+                (5, y + 5),
+                (
+                    f"Action: {action_name} | "
+                    f"Episode: {result['episode']} | "
+                    f"MAE: {result['mae']:.6f}"
+                ),
+                fill="white"
+            )
+
+        safe_name = os.path.splitext(environment)[0]
+
+        output_path = os.path.join(
+            OUTPUT_DIR,
+            f"{safe_name}_validation_comparison.png"
+        )
+
+        comparison.save(output_path)
+
+        print("\nComparison saved:", output_path)
+
+    # ======================================
+    # FINAL SUMMARY
+    # ======================================
+
+    overall_mae = sum(all_errors) / len(all_errors)
+
+    print("\n===================================")
+    print(" VALIDATION TEST SUMMARY")
+    print("===================================")
+
+    print("Total validation examples:", len(all_errors))
+    print("Environments tested:", len(environment_errors))
+    print("Overall Validation MAE:", f"{overall_mae:.6f}")
+
+    print("\nVALIDATION TEST COMPLETED")
 
 
 if __name__ == "__main__":

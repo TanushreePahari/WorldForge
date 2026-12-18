@@ -1,9 +1,12 @@
 
 import uuid
+import json
+import secrets
 from io import BytesIO
 
 from PIL import Image
 
+from django.conf import settings
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.http import JsonResponse
@@ -27,11 +30,44 @@ def home(request):
 # =====================================
 
 def _image_to_file(image):
-
     buffer = BytesIO()
     image.save(buffer, format="PNG")
-
     return ContentFile(buffer.getvalue())
+
+
+# =====================================
+# API KEY AUTHENTICATION
+# =====================================
+
+def _authenticate_agent(request):
+
+    configured_key = getattr(
+        settings,
+        "WORLDFORGE_AGENT_API_KEY",
+        None
+    )
+
+    if not configured_key:
+        return JsonResponse({
+            "status": "error",
+            "error": "Agent API key is not configured on the server."
+        }, status=503)
+
+    provided_key = request.headers.get(
+        "X-WorldForge-API-Key",
+        ""
+    )
+
+    if not secrets.compare_digest(
+        str(provided_key),
+        str(configured_key)
+    ):
+        return JsonResponse({
+            "status": "error",
+            "error": "Invalid or missing API key."
+        }, status=401)
+
+    return None
 
 
 # =====================================
@@ -89,23 +125,10 @@ def upload_environment(request):
 
 
 # =====================================
-# PROCESS SIMULATION ACTION API
+# SHARED SIMULATION ACTION PROCESSOR
 # =====================================
 
-@csrf_exempt
-def process_action(request):
-
-    if request.method != "POST":
-        return JsonResponse({
-            "error": "Only POST requests are allowed."
-        }, status=405)
-
-    action = request.POST.get("action", "").upper()
-
-    if action not in ["W", "A", "S", "D", "E"]:
-        return JsonResponse({
-            "error": "Invalid action. Use W, A, S, D or E."
-        }, status=400)
+def _execute_simulation_action(request, action):
 
     image_path = request.session.get(
         "worldforge_environment"
@@ -113,6 +136,7 @@ def process_action(request):
 
     if not image_path:
         return JsonResponse({
+            "status": "error",
             "error": "Please upload an environment image first."
         }, status=400)
 
@@ -131,17 +155,16 @@ def process_action(request):
         for previous_action in previous_actions:
             engine.process_action(previous_action)
 
-        # Capture the current frame before the new action.
+        # Capture current frame before the new action.
 
         current_frame = engine.generate_frame()
 
-        # Generate AI prediction independently.
+        # Generate AI prediction.
 
         predicted_frame = None
         prediction_error = None
 
         try:
-
             predicted_frame = (
                 worldforge_ai.predict_next_frame(
                     current_frame,
@@ -150,10 +173,9 @@ def process_action(request):
             )
 
         except Exception as error:
-
             prediction_error = str(error)
 
-        # Generate the actual WorldEngine frame.
+        # Generate actual simulation frame.
 
         actual_frame = engine.process_action(action)
 
@@ -161,7 +183,7 @@ def process_action(request):
 
         request.session["worldforge_actions"] = actions
 
-        # Save actual simulation frame.
+        # Save actual frame.
 
         actual_filename = (
             f"generated/{uuid.uuid4().hex}.png"
@@ -176,7 +198,7 @@ def process_action(request):
             default_storage.url(actual_saved_path)
         )
 
-        # Save AI prediction separately.
+        # Save AI-predicted frame separately.
 
         predicted_frame_url = None
 
@@ -207,8 +229,101 @@ def process_action(request):
     except Exception as error:
 
         return JsonResponse({
+            "status": "error",
             "error": str(error)
         }, status=500)
+
+
+# =====================================
+# DASHBOARD SIMULATION ACTION API
+# =====================================
+
+@csrf_exempt
+def process_action(request):
+
+    if request.method != "POST":
+        return JsonResponse({
+            "error": "Only POST requests are allowed."
+        }, status=405)
+
+    action = request.POST.get(
+        "action", ""
+    ).upper()
+
+    if action not in ["W", "A", "S", "D", "E"]:
+        return JsonResponse({
+            "error": "Invalid action. Use W, A, S, D or E."
+        }, status=400)
+
+    return _execute_simulation_action(
+        request,
+        action
+    )
+
+
+# =====================================
+# EXTERNAL AGENT STEP API
+# =====================================
+
+@csrf_exempt
+def agent_step(request):
+
+    # Only POST requests are allowed.
+
+    if request.method != "POST":
+        return JsonResponse({
+            "status": "error",
+            "error": "Only POST requests are allowed."
+        }, status=405)
+
+    # Authenticate external agent.
+
+    authentication_error = _authenticate_agent(request)
+
+    if authentication_error:
+        return authentication_error
+
+    # Read JSON request body.
+
+    try:
+        data = json.loads(request.body)
+
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({
+            "status": "error",
+            "error": "Invalid JSON request body."
+        }, status=400)
+
+    if not isinstance(data, dict):
+        return JsonResponse({
+            "status": "error",
+            "error": "Request body must be a JSON object."
+        }, status=400)
+
+    # Validate requested action.
+
+    action = data.get("action", "")
+
+    if not isinstance(action, str):
+        return JsonResponse({
+            "status": "error",
+            "error": "Action must be a string."
+        }, status=400)
+
+    action = action.upper()
+
+    if action not in ["W", "A", "S", "D", "E"]:
+        return JsonResponse({
+            "status": "error",
+            "error": "Invalid action. Use W, A, S, D or E."
+        }, status=400)
+
+    # Execute the action using the agent's Django session.
+
+    return _execute_simulation_action(
+        request,
+        action
+    )
 
 
 # =====================================

@@ -4,15 +4,26 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 
+from simulator import views as simulator_views
+
+
 urlpatterns = [
     path('admin/', admin.site.urls),
 
-    # WorldForge dashboard
+    # WorldForge dashboard and simulation routes
     path('', include('simulator.urls')),
 
-    # Image upload API
+    # Existing simulation API routes
     path('api/', include('simulator.urls')),
+
+    # Secure external Agent API
+    path(
+        'api/agent/step/',
+        simulator_views.agent_step,
+        name='agent_step'
+    ),
 ]
+
 
 # Serve uploaded media files during development
 if settings.DEBUG:

@@ -16,6 +16,7 @@ load_dotenv(BASE_DIR / ".env")
 
 # SECURITY
 SECRET_KEY = os.getenv("SECRET_KEY")
+WORLDFORGE_AGENT_API_KEY = os.getenv("WORLDFORGE_AGENT_API_KEY")
 
 if not SECRET_KEY:
     raise RuntimeError("SECRET_KEY is missing. Check backend/.env")

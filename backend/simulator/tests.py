@@ -391,7 +391,6 @@ class WorldForgeAgentAPITests(TestCase):
         saved_file = Path(self.temp_media.name) / environment_path
         self.assertTrue(saved_file.is_file())
 
-
     # =====================================
     # TEST 17: REJECT OVERSIZED AGENT UPLOAD
     # =====================================
@@ -414,3 +413,31 @@ class WorldForgeAgentAPITests(TestCase):
             response.json()["error"],
             "Image size must be less than 10 MB."
         )
+
+    # =====================================
+    # TEST 18: ACCEPT AGENT UPLOAD AT 10 MB LIMIT
+    # =====================================
+
+    def test_agent_upload_at_size_limit(self):
+        size_limit = 10 * 1024 * 1024
+        png_data = self.create_test_image().read()
+
+        # Pad the valid PNG to exactly 10 MB.
+        image_data = png_data + b"\x00" * (size_limit - len(png_data))
+
+        uploaded_file = SimpleUploadedFile(
+            "at_limit.png",
+            image_data,
+            content_type="image/png"
+        )
+
+        self.assertEqual(uploaded_file.size, size_limit)
+
+        response = self.client.post(
+            "/api/agent/upload/",
+            {"image": uploaded_file},
+            **self.api_headers
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["status"], "success")

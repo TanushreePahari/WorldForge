@@ -1,4 +1,4 @@
-﻿# Phase 8: WorldForge Agent API
+# Phase 8: WorldForge Agent API
 
 ## Overview
 
@@ -30,6 +30,8 @@ Never commit the actual API key to Git.
 
 POST /api/agent/upload/
 
+### Request
+
 Content type: multipart/form-data
 
 | Field | Type | Description |
@@ -39,15 +41,24 @@ Content type: multipart/form-data
 The image must pass Pillow validation and must not exceed
 10 MB (10,485,760 bytes).
 
-Successful response: HTTP 201 Created.
+### Successful Response
 
-The response includes status, project, message and image_url.
+HTTP 201 Created
+
+The response includes:
+
+- status
+- project
+- message
+- image_url
 
 Uploading an environment resets the session action history.
 
 ## Endpoint 2: Execute Action
 
 POST /api/agent/step/
+
+### Request
 
 Content type: application/json
 
@@ -67,22 +78,30 @@ Example:
 | D | Move right |
 | E | Toggle interaction indicator |
 
-Successful response: HTTP 200 OK.
+### Successful Response
 
-The response includes status, action, action_count, frame_url,
-predicted_frame_url and prediction_error.
+HTTP 200 OK
 
-If AI prediction fails, the simulation can still return the
-actual frame and report the prediction error.
+The response includes:
+
+- status
+- action
+- action_count
+- frame_url
+- predicted_frame_url
+- prediction_error
+
+If AI prediction fails, the simulation can still return
+the actual frame and report the prediction error.
 
 ## Agent Workflow
 
 1. Configure the API key on the server.
 2. Upload an environment using the upload endpoint.
-3. Preserve the Django session cookie.
+3. Preserve the session cookie returned by Django.
 4. Send an action using the step endpoint.
 5. Retrieve the actual and predicted frame URLs.
-6. Repeat using the same session.
+6. Repeat steps 4 and 5 using the same session.
 
 ## Error Responses
 
@@ -96,13 +115,20 @@ actual frame and report the prediction error.
 
 ## Automated Testing
 
-Run from the project root:
+Run the tests from the project root:
 
     .\backend\venv\Scripts\python.exe .\backend\manage.py test simulator
 
-The current test suite contains 18 passing tests covering
-authentication, HTTP methods, JSON validation, actions,
-simulation, AI prediction failure and upload validation.
+The current test suite contains 18 passing tests covering:
+
+- Agent authentication
+- HTTP method validation
+- JSON and action validation
+- Missing environment handling
+- Simulation actions
+- AI prediction failure handling
+- Environment upload validation
+- Upload size boundary checks
 
 ## Current Limitations
 

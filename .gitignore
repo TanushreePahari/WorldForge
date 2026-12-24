@@ -34,3 +34,14 @@ data/
 # Operating system
 .DS_Store
 Thumbs.db
+
+# Required WorldForge runtime assets
+!checkpoints/
+checkpoints/*
+!checkpoints/worldforge_model_scheduled_sampling.pth
+
+!data/
+data/*
+!data/environments/
+data/environments/*
+!data/environments/*.png

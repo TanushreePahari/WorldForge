@@ -38,6 +38,7 @@ Thumbs.db
 # Required WorldForge runtime assets
 !checkpoints/
 checkpoints/*
+!checkpoints/worldforge_model.pth
 !checkpoints/worldforge_model_scheduled_sampling.pth
 
 !data/

@@ -1,4 +1,4 @@
-﻿# WorldForge: Action-Conditioned Generative World Model Simulator
+# WorldForge: Action-Conditioned Generative World Model Simulator
 
 WorldForge is an AI-powered 2D world simulation project that uses an action-conditioned deep learning model to predict how an environment may change after an action.
 
@@ -64,6 +64,7 @@ WorldForge/
 |   |-- PHASE_6_AUTOREGRESSIVE_OPTIMIZATION.md
 |   |-- PHASE_7_REAL_TIME_INTEGRATION.md
 |   |-- PHASE_8_AGENT_API.md
+|   |-- PHASE_9_SUBMISSION_READINESS_AUDIT.md
 |
 |-- examples/
 |   |-- agent_client_demo.py
@@ -428,6 +429,7 @@ Additional project documentation:
 | [Phase 6: Autoregressive Optimization](docs/PHASE_6_AUTOREGRESSIVE_OPTIMIZATION.md) | Scheduled sampling and long-horizon evaluation |
 | [Phase 7: Real-Time Integration](docs/PHASE_7_REAL_TIME_INTEGRATION.md) | Django dashboard and PyTorch integration |
 | [Phase 8: Agent API](docs/PHASE_8_AGENT_API.md) | Authentication, endpoints and agent workflow |
+| [Phase 9: Submission Readiness Audit](docs/PHASE_9_SUBMISSION_READINESS_AUDIT.md) | Repository hygiene, runtime assets and final verification |
 | [Final Verification Report](docs/FINAL_VERIFICATION.md) | Fresh-clone setup and verification results |
 
 ## 13. Current Limitations
